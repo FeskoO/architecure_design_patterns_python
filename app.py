@@ -2,9 +2,11 @@ import json
 import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta
-from functools import wraps
 
 from flask import Flask, jsonify, request
+
+from decorators.request_log import request_log
+from singleton.requests import Requests
 
 app = Flask(__name__)
 
@@ -46,44 +48,9 @@ ACTIVITY_FOR_API = {
 }
 
 
-class Requests:
-    _instance = None
-
-    def __new__(cls):
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-            cls._instance.count = 0
-            cls._instance.last_path = None
-            cls._instance.last_seconds = None
-        return cls._instance
-
-
-REQUESTS = Requests()
-
-
-def track_request(func):
-    @wraps(func)
-    def wrapper(*args, **kwargs):
-        started = datetime.now()
-        REQUESTS.count += 1
-        REQUESTS.last_path = request.path
-
-        try:
-            return func(*args, **kwargs)
-        finally:
-            REQUESTS.last_seconds = (datetime.now() - started).total_seconds()
-            print(
-                "request",
-                REQUESTS.count,
-                request.path,
-                REQUESTS.last_seconds,
-            )
-
-    return wrapper
-
 
 @app.route("/log", methods=["POST"])
-@track_request
+@request_log
 def log_activity():
     return _log_activity()
 
@@ -210,7 +177,7 @@ def _log_activity():
 
 
 @app.route("/log/undo", methods=["POST"])
-@track_request
+@request_log
 def undo_log():
     print("undo last log")
     try:
@@ -233,7 +200,7 @@ def undo_log():
 
 
 @app.route("/notices", methods=["GET"])
-@track_request
+@request_log
 def list_notices():
     print("got a notices request")
     try:
@@ -247,20 +214,22 @@ def list_notices():
 
 
 @app.route("/stats", methods=["GET"])
-@track_request
+@request_log
 def stats():
     print("got a stats request")
+    requests = Requests.get_instance()
+
     return jsonify(
         {
-            "count": REQUESTS.count,
-            "last_path": REQUESTS.last_path,
-            "last_seconds": REQUESTS.last_seconds,
+            "count": requests.count,
+            "last_path": requests.last_path,
+            "last_seconds": requests.last_seconds,
         }
     )
 
 
 @app.route("/activities", methods=["GET"])
-@track_request
+@request_log
 def list_activities():
     print("got an activities list request")
     activities_file = open("data/activities.json", "r")
@@ -270,7 +239,7 @@ def list_activities():
 
 
 @app.route("/activities", methods=["POST"])
-@track_request
+@request_log
 def add_activity():
     return _add_activity()
 
@@ -322,7 +291,7 @@ def _add_activity():
 
 
 @app.route("/calories", methods=["GET"])
-@track_request
+@request_log
 def calories():
     return _calories()
 
@@ -394,7 +363,7 @@ def _calories():
 
 
 @app.route("/user", methods=["POST"])
-@track_request
+@request_log
 def save_user():
     return _save_user()
 
@@ -462,7 +431,7 @@ def _save_user():
 
 
 @app.route("/targets", methods=["GET"])
-@track_request
+@request_log
 def daily_targets():
     return _daily_targets()
 
