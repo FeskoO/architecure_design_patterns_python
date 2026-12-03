@@ -36,6 +36,11 @@ graph TB
         targets[GET targets]
     end
 
+    subgraph Design Patterns
+        decorator[track_request Decorator]
+        singleton[Requests Singleton]
+    end
+
     client --> Handlers
     getAct ~~~ postAct
     postAct ~~~ postLog
@@ -46,28 +51,30 @@ graph TB
     postUser ~~~ stats
     stats ~~~ targets
 
+    Handlers -->|decorated with| decorator
+    decorator -->|updates| singleton
+    stats -->|reads| singleton
+
     getAct -->|reads| a1[activities.json]
     postAct -->|writes| a2[activities.json]
-    postAct -->|reads| a2[activities.json]
+    postAct -->|reads| a2
     postLog -->|reads| logs1[logs.json]
     postLog -->|reads| notes1[notices.json]
     undo -->|reads| logs2[logs.json]
     targets -->|calls| macros[Macros API]
     postLog -->|reads| a3[activities.json]
-    postLog -->|writes| logs1[logs.json]
-    postLog -->|writes| notes1[notices.json]
-    undo -->|writes| logs2[logs.json]
+    postLog -->|writes| logs1
+    postLog -->|writes| notes1
+    undo -->|writes| logs2
     getNotes -->|reads| notes2[notices.json]
     getCal -->|reads| logs3[logs.json]
     getCal -->|reads| a4[activities.json]
     postUser -->|writes| user1[user.json]
-    stats -->|reads| requests[REQUESTS]
     targets -->|reads| user2[user.json]
     targets -->|reads| logs4[logs.json]
     targets -->|reads| a5[activities.json]
     targets --> bands[LIFESTYLE_ACTIVITY]
     bands --> names[ACTIVITY_FOR_API]
-    Handlers -->|each call updates| requests
 ```
 
 ## What it does
